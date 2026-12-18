@@ -1,0 +1,46 @@
+name: Build EcoReport APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        id: build
+        run: |
+          if [ -f settings.gradle ]; then
+            DIR="."
+          elif [ -f EcoReportAndroid/settings.gradle ]; then
+            DIR="EcoReportAndroid"
+          else
+            echo "Could not find settings.gradle"
+            exit 1
+          fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          cd "$DIR"
+          gradle assembleDebug
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EcoReport-APK
+          path: ${{ steps.build.outputs.dir }}/app/build/outputs/apk/debug/*.apk
